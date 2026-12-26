@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.csv -text diff=csv
+*.png binary
+*.mp4 binary

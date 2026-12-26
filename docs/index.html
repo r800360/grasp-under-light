@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grasp Under Light · Rohan Sachdeva</title>
+<meta name="description" content="A controlled drawer-grasp experiment in Lucky Engine and MuJoCo. Inspect every camera frame, prediction, and contact outcome.">
+<meta property="og:title" content="Grasp Under Light · Rohan Sachdeva">
+<meta property="og:image" content="https://r800360.github.io/grasp-under-light/bench.png">
+<meta name="theme-color" content="#0c2027">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script defer src="lab.js"></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="identity" href="https://github.com/r800360"><img src="mark.svg" width="32" height="32" alt="">Rohan Sachdeva</a>
+<div class="links"><a href="#trials">Trials</a><a href="#results">Results</a><a href="#method">Method</a><a href="https://github.com/r800360/grasp-under-light">GitHub ↗</a></div></nav></header>
+<main>
+<section class="hero">
+<div class="wrap"><div class="kicker"><i></i> Robot perception &nbsp; / &nbsp; Simulation</div>
+<h1>Grasp<br>Under <em>Light</em></h1>
+<p>Can changing the light make a robot miss a handle it could grasp a moment ago?</p>
+<div class="actions"><a class="play" id="watch" href="grasp-under-light.mp4"><span aria-hidden="true">▶</span> Watch demo <small>1:10</small></a><a href="#trials">Inspect trials ↓</a></div>
+<div class="stamp">Lucky Engine 2026.3 &nbsp; / &nbsp; Play mode</div></div>
+</section>
+<section class="wrap takeaway">
+<div class="metric"><strong>91 <span>→</span> 114</strong><span class="kicker">Passes in 128 matched tests</span></div>
+<p>Varying the training light recovered <b>23 grasps</b> and kept every previous success. Ten of the 14 remaining misses occurred under glare.</p>
+</section>
+<section id="trials" class="wrap block">
+<div class="sectionHead"><div><div class="kicker">01 &nbsp; / &nbsp; Trial explorer</div><h2>Where would the gripper aim?</h2></div>
+<a class="simple" href="trials.csv" download>Download CSV ↓</a></div>
+<p class="lead">Change the light while keeping the handle in place. Select a row to see its target against the true center.</p>
+<div id="lab" hidden>
+<div class="shortcuts"><span class="kicker">Try a case</span><button data-example="side,10">Recovered grasp</button><button data-example="glare,21">Lost in glare</button><button data-example="glare,19">Travel alone misleads</button></div>
+<div class="inspect">
+<div class="viewport">
+<div id="lights" role="group" aria-label="Test lighting"><button data-light="studio">Studio</button><button data-light="side">Side light</button><button data-light="ice">Cool light</button><button data-light="glare">Glare</button></div>
+<div class="sensor">
+<img id="input" width="384" height="192" alt="Lucky Engine front camera" src="frames/side-10.png">
+<svg viewBox="0 0 384 192" aria-hidden="true"><g id="truth"><path d="M0 18V72m-5-6 5 7 5-7"/></g><g id="aim"><path d="M0 175V120m-5 6 5-7 5 7"/></g></svg>
+</div>
+<div class="legend"><span>↓ True center <b id="realX"></b></span><span>↑ <span id="estName"></span> <b id="estX"></b></span></div>
+<div class="scrub"><button id="prev" aria-label="Previous handle position">←</button><input id="position" type="range" min="0" max="31" value="10" aria-label="Handle position"><button id="next" aria-label="Next handle position">→</button><span id="index"></span></div>
+</div>
+<div class="readout"><div class="cols hd"><span>Method</span><span>Error</span><span>Grasp</span></div>
+<div id="methods"></div>
+<div class="caption" aria-live="polite"><div id="measurement"></div><div id="explain"></div></div>
+</div></div>
+<div class="conditions">A pass requires at least <strong>80 mm</strong> of travel and both pads touching the handle for at least <strong>640 ms</strong> of the 800 ms pull. Each selection shows a recorded test.</div>
+</div>
+<p id="notice">Loading measurements… <a href="trials.csv">Open the data</a></p>
+</section>
+<section class="wrap block" id="results"><div class="kicker">02 &nbsp; / &nbsp; Results</div>
+<h2>Side light and glare explain the gain.</h2>
+<p class="lead">Both CNN ensembles passed every studio and cool-light trial. The gap appeared under side light and glare. Select a light below to explore it.</p>
+<div class="plot" id="plot"></div>
+<div class="breakout"><div><strong>26.53 → 3.75 mm</strong><p>Mean absolute horizontal error across all 128 frames. Under studio light alone, fixed training was slightly more precise at 0.30 mm versus 0.47 mm.</p></div>
+<div><strong>128 / 128 controls passed</strong><p>Replacing the estimate with the true position let the same controller succeed every time. That isolates a targeting problem in this setup.</p></div></div>
+</section>
+<section id="method"><div class="wrap block"><div class="kicker">03 &nbsp; / &nbsp; Method</div><h2>From an image to a pull</h2>
+<div class="steps">
+<article><h3>01 &nbsp; Render</h3><p>I built a drawer, a 28 mm pull and a parallel-jaw gripper in Lucky Engine. Its front camera captured 32 held-out handle positions under four lights. The camera and drawer geometry stayed fixed within each set.</p></article>
+<article><h3>02 &nbsp; Predict</h3><p>Each PyTorch ensemble used three training seeds and 160 RGB images. The two sets used the same positions. Only one randomized the key light. The models predict the handle’s horizontal position from a single frame.</p></article>
+<article><h3>03 &nbsp; Test</h3><p>Python MuJoCo simulated contact at 1 kHz. I ran both estimates, a simple color baseline and the true position through the same controller. Lucky Engine replays the resulting trajectories under a common inspection light.</p></article>
+</div>
+<div class="limit"><b>Scope</b><p>One simulated drawer, known height and depth, and one lateral coordinate. No physical robot was tested. A second camera would let me test whether another view can recover handles obscured by glare.</p></div>
+<div class="actions"><a class="play" href="https://github.com/r800360/grasp-under-light">Reproduce on GitHub ↗</a><a href="grasp-under-light.mp4" download>Download video ↓</a></div>
+</div></section>
+</main>
+<footer><div class="wrap"><span>Rohan Sachdeva &nbsp; / &nbsp; Built with assistance from OpenAI Codex</span><a href="#">Back to top ↑</a></div></footer>
+<dialog id="film" aria-label="Grasp Under Light video"><div><span>Grasp Under Light &nbsp; · &nbsp; Silent, with on-screen text</span><button id="close" aria-label="Close video">✕</button></div><video id="player" controls playsinline preload="none" poster="bench.png" src="grasp-under-light.mp4"></video></dialog>
+</body></html>
